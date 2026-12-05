@@ -68,6 +68,34 @@ On a fresh install, `fan_speed` should read `0,0` for automatic control. If
 `cat` says "Permission denied", log out and back in once so the `linuwu_sense`
 group applies to your session, or prefix the command with `sudo`.
 
+## Automatic rebuilds after kernel updates
+
+`make install` only builds for the kernel you are running. DKMS can rebuild
+the module whenever the kernel headers change. On Arch, the `dkms` package
+already hooks into pacman, so install it if it is missing:
+
+```bash
+sudo pacman -S --needed dkms
+```
+
+After the normal install, register this source tree once:
+
+```bash
+sudo make dkms-install
+dkms status
+```
+
+`dkms status` should list `linuwu-sense-an515-57-patch/25.701` for your
+kernel. From then on, a kernel update runs `dkms autoinstall` through the
+pacman hook and builds the module for the new kernel. The blacklist,
+module-load file, service, and group stay as they are.
+
+To stop the automatic rebuilds without removing the driver:
+
+```bash
+sudo make dkms-uninstall
+```
+
 To remove the module:
 
 ```bash
@@ -75,9 +103,10 @@ cd linuwu-sense-AN515-57-patch
 sudo make uninstall
 ```
 
-That removes the systemd unit, the module-load and blacklist files, the
-module itself, and the `linuwu_sense` group, then loads `acer_wmi` again.
-To clear the saved fan and thermal state as well:
+That removes the DKMS registration (if any), the systemd unit, the
+module-load and blacklist files, the module itself, and the `linuwu_sense`
+group, then loads `acer_wmi` again. To clear the saved fan and thermal state
+as well:
 
 ```bash
 sudo rm -f /etc/predator_state /etc/four_zone_kb_state

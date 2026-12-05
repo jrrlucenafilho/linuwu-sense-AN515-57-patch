@@ -8,13 +8,40 @@ MDIR  := /lib/modules/$(KVER)/kernel/drivers/platform/x86
 MODNAME := linuwu_sense
 REAL_USER := $(shell echo $${SUDO_USER:-$$(whoami)})
 
+DKMS_NAME := $(shell sed -n 's/^PACKAGE_NAME="\(.*\)"/\1/p' dkms.conf)
+DKMS_VER  := $(shell sed -n 's/^PACKAGE_VERSION="\(.*\)"/\1/p' dkms.conf)
+DKMS_SRC  := /usr/src/$(DKMS_NAME)-$(DKMS_VER)
+
 all:
 	$(MAKE) -C $(KDIR) M=$(PWD) modules
 
 clean:
 	$(MAKE) -C $(KDIR) M=$(PWD) clean
 
+dkms-install:
+	@command -v dkms >/dev/null 2>&1 || { echo "dkms is not installed"; exit 1; }
+	-sudo dkms remove -m $(DKMS_NAME) -v $(DKMS_VER) --all
+	sudo rm -rf "$(DKMS_SRC)"
+	sudo install -d "$(DKMS_SRC)/src"
+	sudo install -m 644 dkms.conf Makefile "$(DKMS_SRC)/"
+	sudo find src -maxdepth 1 -type f -name '*.[ch]' -exec cp -a {} "$(DKMS_SRC)/src/" \;
+	sudo dkms add -m $(DKMS_NAME) -v $(DKMS_VER)
+	sudo dkms build -m $(DKMS_NAME) -v $(DKMS_VER)
+	sudo dkms install -m $(DKMS_NAME) -v $(DKMS_VER) --force
+	@echo "Registered $(DKMS_NAME) $(DKMS_VER) with DKMS. It will be rebuilt when the kernel changes."
+
+dkms-uninstall:
+	@if command -v dkms >/dev/null 2>&1; then \
+		sudo dkms remove -m $(DKMS_NAME) -v $(DKMS_VER) --all || true; \
+	fi
+	-sudo rm -rf "$(DKMS_SRC)"
+	@echo "Removed $(DKMS_NAME) from DKMS."
+
 uninstall:
+	@if command -v dkms >/dev/null 2>&1; then \
+		sudo dkms remove -m $(DKMS_NAME) -v $(DKMS_VER) --all || true; \
+	fi
+	-sudo rm -rf "$(DKMS_SRC)"
 	@sudo rm -f /etc/modules-load.d/$(MODNAME).conf
 	@sudo rm -f /etc/modprobe.d/blacklist-acer_wmi.conf
 	@sudo systemctl stop linuwu_sense.service
