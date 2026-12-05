@@ -33,6 +33,7 @@
 #include <linux/leds.h>
 #include <linux/platform_device.h>
 #include <linux/platform_profile.h>
+#include <linux/power_supply.h>
 #include <linux/acpi.h>
 #include <linux/i8042.h>
 #include <linux/rfkill.h>
@@ -1895,6 +1896,33 @@ static int WMID_gaming_get_sys_info(u32 command, u64 *out)
     return 0;
 }
 
+/*
+ * Prefer the generic power-supply class over the WMI BAT_STATUS method.
+ * Some BIOS revisions return the wrong value here (or fail outright), which
+ * makes the driver refuse profiles while on AC and restore the wrong thermal
+ * state at boot. Fall back to WMI only when the power-supply class cannot
+ * answer.
+ */
+static int acer_is_on_ac_power(void)
+{
+    int supplied = power_supply_is_system_supplied();
+    u64 on_ac;
+    acpi_status status;
+
+    if (supplied > 0)
+        return 1;
+    if (supplied == 0)
+        return 0;
+
+    status = WMI_gaming_execute_u64(ACER_WMID_GET_GAMING_SYS_INFO_METHODID,
+                                    ACER_WMID_CMD_GET_PREDATOR_V4_BAT_STATUS,
+                                    &on_ac);
+    if (ACPI_FAILURE(status))
+        return -EIO;
+
+    return on_ac ? 1 : 0;
+}
+
 static void WMID_gaming_set_fan_mode(u8 fan_mode)
 {
     /* fan_mode = 1 is used for auto, fan_mode = 2 used for turbo*/
@@ -2299,16 +2327,12 @@ acer_predator_v4_platform_profile_set(struct device *dev,
                                       enum platform_profile_option profile)
 {
     int err, tp;
-    acpi_status status;
-    u64 on_AC;
+    int on_AC;
 
     /* Check Power Source */
-    status = WMI_gaming_execute_u64(
-        ACER_WMID_GET_GAMING_SYS_INFO_METHODID,
-        ACER_WMID_CMD_GET_PREDATOR_V4_BAT_STATUS, &on_AC);
-
-    if (ACPI_FAILURE(status))
-        return -EIO;
+    on_AC = acer_is_on_ac_power();
+    if (on_AC < 0)
+        return on_AC;
 
     /* Check power source */
     /* Blocking these modes since in official version this is not supported when its not plugged in AC! */
@@ -2544,18 +2568,14 @@ static int acer_thermal_profile_change(void)
     {
         u8 current_tp;
         int tp, err;
-        u64 on_AC;
-        acpi_status status;
+        int on_AC;
         err = WMID_gaming_get_misc_setting(ACER_WMID_MISC_SETTING_PLATFORM_PROFILE, &current_tp);
         if (err)
             return err;
         /* Check power source */
-        status = WMI_gaming_execute_u64(
-            ACER_WMID_GET_GAMING_SYS_INFO_METHODID,
-            ACER_WMID_CMD_GET_PREDATOR_V4_BAT_STATUS, &on_AC);
-
-        if (ACPI_FAILURE(status))
-            return -EIO;
+        on_AC = acer_is_on_ac_power();
+        if (on_AC < 0)
+            return on_AC;
 
         /* On AC - define next profile transitions */
         if (!on_AC)
@@ -3707,7 +3727,7 @@ static acpi_status acer_predator_state_restore(int value)
 
 static int acer_predator_state_load(void)
 {
-    u64 on_AC;
+    int on_AC;
     struct file *file;
     ssize_t len;
     acpi_status status;
@@ -3734,11 +3754,8 @@ static int acer_predator_state_load(void)
     }
 
     /* Always proceed to restore state based on power source */
-    status = WMI_gaming_execute_u64(
-        ACER_WMID_GET_GAMING_SYS_INFO_METHODID,
-        ACER_WMID_CMD_GET_PREDATOR_V4_BAT_STATUS, &on_AC);
-
-    if (ACPI_FAILURE(status))
+    on_AC = acer_is_on_ac_power();
+    if (on_AC < 0)
     {
         pr_err("Failed to query power source state\n");
         return -1;
@@ -3758,15 +3775,13 @@ static int acer_predator_state_load(void)
 
 static int acer_predator_state_save(void)
 {
-    u64 on_AC;
+    int on_AC;
     acpi_status status;
     struct file *file;
     ssize_t len;
 
-    status = WMI_gaming_execute_u64(
-        ACER_WMID_GET_GAMING_SYS_INFO_METHODID,
-        ACER_WMID_CMD_GET_PREDATOR_V4_BAT_STATUS, &on_AC);
-    if (ACPI_FAILURE(status))
+    on_AC = acer_is_on_ac_power();
+    if (on_AC < 0)
         return -1;
 
     /* update to the latest state based on power source */
