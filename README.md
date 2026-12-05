@@ -3,29 +3,69 @@ The code base is still in its early stages, as I’ve just started working on de
 
 Inspired by [acer-predator-turbo](https://github.com/JafarAkhondali/acer-predator-turbo-and-rgb-keyboard-linux-module), which has a similar goal, this project was born out of my own challenges. I faced issues detecting the Turbo key and ended up using [acer_wmi](https://github.com/torvalds/linux/blob/master/drivers/platform/x86/acer-wmi.c), but it lacked key features like RGB , custom fan support, battery limiter, and more. As a result, I decided to implement these missing features in my own project.
 
+## This fork: Acer Nitro AN515-57
+
+This repository is a patch fork of the Linuwu-Sense driver as bundled with
+DAMX 1.0.2 (driver version 25.701). It changes two things:
+
+- Adds a DMI entry for the Acer Nitro AN515-57, using Nitro Sense v4 and the
+  four-zone keyboard interface.
+- Replaces `strncpy()` with `memcpy()` in the sysfs store handlers.
+  `strncpy()` was removed from recent kernels, so the module no longer built
+  on 7.x. The callers NUL-terminate the buffer right after the copy, so the
+  behaviour stays the same.
+
+The feature documentation and usage sections below come from the original
+project.
+
 ## 🚀 Installation
-To begin, identify your current kernel version:
+
+You need kernel headers and a C toolchain. On Arch:
+
 ```bash
-uname -r
+sudo pacman -S --needed base-devel linux-headers
 ```
 
-Install the appropriate Linux headers based on your kernel version. This module has been tested with kernel version (6.12,6.13,6.14) zen. 
-For Arch Linux:
-```bash
-sudo pacman -S linux-headers
-```
-Next, clone the repository and build the module:
-```bash
-git clone https://github.com/0x7375646F/Linuwu-Sense.git
-cd Linuwu-Sense
-make install
-```
-The make command will remove the current acer_wmi module and load the patched version.
+Clone the fork, then build and install the module:
 
-To Uninstall:
 ```bash
-make uninstall
+git clone https://github.com/jrrlucenafilho/linuwu-sense-AN515-57-patch.git
+cd linuwu-sense-AN515-57-patch
+sudo rmmod linuwu_sense 2>/dev/null || true
+sudo make install
 ```
+
+`make install` builds the module, blacklists `acer_wmi`, installs
+`linuwu_sense.ko` under `/lib/modules/$(uname -r)/`, and loads it at boot
+through `/etc/modules-load.d/linuwu_sense.conf`. If an older build of the
+module is already loaded, the `rmmod` line makes sure the new one is used.
+
+Check that the driver bound to the laptop:
+
+```bash
+cat /sys/module/linuwu_sense/drivers/platform:acer-wmi/acer-wmi/nitro_sense/fan_speed
+journalctl -k -b | grep linuwu
+```
+
+`fan_speed` should read `0,0` for automatic control. If `cat` says
+"Permission denied", log out and back in once so the `linuwu_sense` group
+applies to your session, or prefix the command with `sudo`.
+
+To remove the module:
+
+```bash
+cd linuwu-sense-AN515-57-patch
+sudo make uninstall
+```
+
+That removes the systemd unit, the module-load and blacklist files, the
+module itself, and the `linuwu_sense` group, then loads `acer_wmi` again.
+To clear the saved fan and thermal state as well:
+
+```bash
+sudo rm -f /etc/predator_state /etc/four_zone_kb_state
+```
+
 > **⚠️ Warning!**
 > ## Use at your own risk! This driver is independently developed through reverse engineering the official PredatorSense app, without any involvement from Acer. It interacts with low-level WMI methods, which may not be tested across all models.
 
