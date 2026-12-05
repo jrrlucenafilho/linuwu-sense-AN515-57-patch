@@ -24,7 +24,7 @@ You need kernel headers that match your running kernel, plus a C toolchain and
 git. On Arch:
 
 ```bash
-sudo pacman -S --needed base-devel git linux-headers
+sudo pacman -S --needed base-devel git linux-headers dkms
 ```
 
 Check that the headers match the kernel you are running (both lines should show
@@ -46,6 +46,7 @@ sudo rm -f /etc/predator_state
 
 sudo rmmod linuwu_sense 2>/dev/null || true
 sudo make install
+sudo make dkms-install
 ```
 
 `make install` builds the module, blacklists `acer_wmi`, installs
@@ -54,14 +55,9 @@ and at boot through `/etc/modules-load.d/linuwu_sense.conf`. The `rmmod` line
 makes sure an already-loaded old build is replaced. Removing the state file
 above stops an old manual fan setting from coming back on a reinstall.
 
-To have the module rebuilt automatically when the kernel changes, run this
-once too:
-
-```bash
-sudo make dkms-install
-```
-
-The DKMS section below explains what it does.
+`make dkms-install` registers the same source with DKMS, so the module is
+rebuilt automatically when the kernel changes. The DKMS section below covers
+checking and removing it.
 
 Check that the driver bound to the laptop:
 
@@ -76,20 +72,19 @@ group applies to your session, or prefix the command with `sudo`.
 
 ## Automatic rebuilds after kernel updates
 
-`make install` only builds for the kernel you are running. DKMS can rebuild
-the module whenever the kernel headers change. On Arch, the `dkms` package
-already hooks into pacman, so install it if it is missing:
+`make install` only builds for the kernel you are running. DKMS rebuilds the
+module whenever the kernel headers change. The `dkms` package installed in the
+prerequisites hooks into pacman, so registering the source above is all that
+is needed.
+
+The install step above registers the source with DKMS. Check it with:
 
 ```bash
-sudo pacman -S --needed dkms
-```
-
-If you skipped the DKMS step above, register this source tree once:
-
-```bash
-sudo make dkms-install
 dkms status
 ```
+
+If you installed before DKMS support was added, run `sudo make dkms-install`
+once to register it.
 
 `dkms status` should list `linuwu-sense-an515-57-patch/25.701` for your
 kernel. From then on, a kernel update runs `dkms autoinstall` through the
