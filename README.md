@@ -20,10 +20,19 @@ project.
 
 ## 🚀 Installation
 
-You need kernel headers and a C toolchain. On Arch:
+You need kernel headers that match your running kernel, plus a C toolchain and
+git. On Arch:
 
 ```bash
-sudo pacman -S --needed base-devel linux-headers
+sudo pacman -S --needed base-devel git linux-headers
+```
+
+Check that the headers match the kernel you are running (both lines should show
+the same version):
+
+```bash
+uname -r
+pacman -Q linux linux-headers
 ```
 
 Clone the fork, then build and install the module:
@@ -35,10 +44,18 @@ sudo rmmod linuwu_sense 2>/dev/null || true
 sudo make install
 ```
 
+If you are reinstalling over an older build, remove the saved fan and thermal
+state first. Otherwise the old manual fan setting can come back after the new
+module loads:
+
+```bash
+sudo rm -f /etc/predator_state
+```
+
 `make install` builds the module, blacklists `acer_wmi`, installs
-`linuwu_sense.ko` under `/lib/modules/$(uname -r)/`, and loads it at boot
-through `/etc/modules-load.d/linuwu_sense.conf`. If an older build of the
-module is already loaded, the `rmmod` line makes sure the new one is used.
+`linuwu_sense.ko` under `/lib/modules/$(uname -r)/`, and loads it right away
+and at boot through `/etc/modules-load.d/linuwu_sense.conf`. The `rmmod` line
+makes sure an already-loaded old build is replaced.
 
 Check that the driver bound to the laptop:
 
@@ -47,9 +64,9 @@ cat /sys/module/linuwu_sense/drivers/platform:acer-wmi/acer-wmi/nitro_sense/fan_
 journalctl -k -b | grep linuwu
 ```
 
-`fan_speed` should read `0,0` for automatic control. If `cat` says
-"Permission denied", log out and back in once so the `linuwu_sense` group
-applies to your session, or prefix the command with `sudo`.
+On a fresh install, `fan_speed` should read `0,0` for automatic control. If
+`cat` says "Permission denied", log out and back in once so the `linuwu_sense`
+group applies to your session, or prefix the command with `sudo`.
 
 To remove the module:
 
