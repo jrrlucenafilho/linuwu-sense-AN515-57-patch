@@ -45,8 +45,8 @@ cd linuwu-sense-AN515-57-patch
 sudo rm -f /etc/predator_state
 
 sudo rmmod linuwu_sense 2>/dev/null || true
-sudo make install        # install the driver; DKMS rebuilds it on kernel updates
-sudo make dkms-install   # install with DKMS; rebuilds on kernel updates
+sudo make install        # current kernel only: build, install, configure
+sudo make dkms-install   # register with DKMS so kernel updates rebuild it
 ```
 
 `make install` builds the module, blacklists `acer_wmi`, installs
