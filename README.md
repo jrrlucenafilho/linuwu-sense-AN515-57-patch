@@ -18,6 +18,14 @@ DAMX 1.0.2 (driver version 25.701). It changes two things:
 The feature documentation and usage sections below come from the original
 project.
 
+## Recommended GUI
+
+The driver only exposes sysfs controls. For everyday use I recommend
+[Div Acer Manager Max](https://github.com/PXDiv/Div-Acer-Manager-Max) by PXDiv.
+It provides a GUI and a daemon for fan speeds, thermal profiles, battery
+limits, and the keyboard backlight. After installing it, start it from your
+application launcher or run `DAMX`.
+
 ## 🚀 Installation
 
 You need kernel headers that match your running kernel, plus a C toolchain and
@@ -339,7 +347,7 @@ The `four_zone_mode` controls advanced RGB effects for your keyboard, requiring 
  
 The thermal and fan profiles will be saved and loaded on each reboot, ensuring that the settings remain persistent across restarts.
 ## GUI:
-- [Div Acer Manager Max By PXDiv](https://github.com/PXDiv/Div-Acer-Manager-Max)
+- [Div Acer Manager Max By PXDiv](https://github.com/PXDiv/Div-Acer-Manager-Max) (recommended)
 - [GUI LinuwuSense By KumarVivek](https://github.com/kumarvivek1752/Linuwu-Sense-GUI/tree/main)
 
 ## 🚧 Roadmap:
