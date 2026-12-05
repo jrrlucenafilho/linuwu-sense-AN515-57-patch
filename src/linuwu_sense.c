@@ -3604,6 +3604,10 @@ static ssize_t predator_fan_speed_store(struct device *dev,
     char *token;
     char *input_ptr = input;
     size_t len = min(count, sizeof(input) - 1);
+
+    if (!len)
+        return -EINVAL;
+
     memcpy(input, buf, len);
 
     if (input[len - 1] == '\n')
