@@ -40,22 +40,28 @@ Clone the fork, then build and install the module:
 ```bash
 git clone https://github.com/jrrlucenafilho/linuwu-sense-AN515-57-patch.git
 cd linuwu-sense-AN515-57-patch
+
+# only matters when reinstalling; harmless on a fresh install
+sudo rm -f /etc/predator_state
+
 sudo rmmod linuwu_sense 2>/dev/null || true
 sudo make install
-```
-
-If you are reinstalling over an older build, remove the saved fan and thermal
-state first. Otherwise the old manual fan setting can come back after the new
-module loads:
-
-```bash
-sudo rm -f /etc/predator_state
 ```
 
 `make install` builds the module, blacklists `acer_wmi`, installs
 `linuwu_sense.ko` under `/lib/modules/$(uname -r)/`, and loads it right away
 and at boot through `/etc/modules-load.d/linuwu_sense.conf`. The `rmmod` line
-makes sure an already-loaded old build is replaced.
+makes sure an already-loaded old build is replaced. Removing the state file
+above stops an old manual fan setting from coming back on a reinstall.
+
+To have the module rebuilt automatically when the kernel changes, run this
+once too:
+
+```bash
+sudo make dkms-install
+```
+
+The DKMS section below explains what it does.
 
 Check that the driver bound to the laptop:
 
@@ -78,7 +84,7 @@ already hooks into pacman, so install it if it is missing:
 sudo pacman -S --needed dkms
 ```
 
-After the normal install, register this source tree once:
+If you skipped the DKMS step above, register this source tree once:
 
 ```bash
 sudo make dkms-install
