@@ -550,6 +550,11 @@ static struct quirk_entry quirk_acer_nitro_an16_43 = {
     .four_zone_kb = 1,
 };
 
+static struct quirk_entry quirk_acer_nitro_an515_57 = {
+    .nitro_v4 = 1,
+    .four_zone_kb = 1,
+};
+
  static struct quirk_entry quirk_acer_nitro_an515_58 = {
     .nitro_sense = 1,
     .four_zone_kb = 1,
@@ -643,6 +648,15 @@ static const struct dmi_system_id acer_quirks[] __initconst = {
             DMI_MATCH(DMI_PRODUCT_NAME, "Nitro AN16-41"),
         },
         .driver_data = &quirk_acer_nitro_an16_41,
+    },
+    {
+        .callback = dmi_matched,
+        .ident = "Acer Nitro AN515-57",
+        .matches = {
+            DMI_MATCH(DMI_SYS_VENDOR, "Acer"),
+            DMI_MATCH(DMI_PRODUCT_NAME, "Nitro AN515-57"),
+        },
+        .driver_data = &quirk_acer_nitro_an515_57,
     },
          {
          .callback = dmi_matched,
@@ -3570,7 +3584,7 @@ static ssize_t predator_fan_speed_store(struct device *dev,
     char *token;
     char *input_ptr = input;
     size_t len = min(count, sizeof(input) - 1);
-    strncpy(input, buf, len);
+    memcpy(input, buf, len);
 
     if (input[len - 1] == '\n')
     {
@@ -4072,7 +4086,7 @@ static ssize_t four_zoned_rgb_kb_store(struct device *dev, struct device_attribu
     char *input_ptr = input_buf;
     size_t len = min(count, sizeof(input_buf) - 1);
 
-    strncpy(input_buf, buf, len);
+    memcpy(input_buf, buf, len);
 
     if (input_buf[len - 1] == '\n')
     {
@@ -4265,7 +4279,7 @@ static ssize_t per_zoned_rgb_kb_store(struct device *dev, struct device_attribut
     struct per_zone_color colors;
     char *input_ptr = str_buf;
     len = min(count, sizeof(str_buf) - 1);
-    strncpy(str_buf, buf, len);
+    memcpy(str_buf, buf, len);
     if (str_buf[len - 1] == '\n')
     {
         str_buf[len - 1] = '\0';
